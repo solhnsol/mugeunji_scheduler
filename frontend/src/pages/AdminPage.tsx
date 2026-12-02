@@ -189,7 +189,6 @@ function AdminDashboard({
       {editUser && editUser.role === 'admin' ? (
         <EditAdminModal
           user={editUser}
-          plans={plans}
           token={token}
           onClose={() => setEditUser(null)}
           onSaved={async () => { setEditUser(null); await load(); show('저장했어요', 'success'); }}

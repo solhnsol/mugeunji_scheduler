@@ -89,6 +89,7 @@ connection_manager = ConnectionManager()
 async def _run_scheduled_switch(conn: aiosqlite.Connection) -> None:
     async with writing():
         result = await BookingManager(conn).apply_scheduled_switch()
+        await TokenManager(conn).apply_open_charges(await SettingsManager(conn).get_settings())
     if result:
         logging.getLogger(__name__).info("정식 토큰 예약으로 자동 전환: %s", result)
         await broadcast_reservation_updates(conn)
@@ -241,7 +242,7 @@ class UpdateUserMembershipRequest(BaseModel):
 
 
 class UpdateAdminHoursRequest(BaseModel):
-    allowed_hours: int = Field(..., ge=1, le=24)
+    open_charge_tokens: int = Field(..., ge=0, le=10000)
 
 
 class UpdatePlanPriceRequest(BaseModel):
@@ -427,6 +428,7 @@ class UserInfoResponse(BaseModel):
     dawn_allowed: Optional[bool] = None
     last_client: Optional[str] = None
     last_client_at: Optional[str] = None
+    open_charge_tokens: Optional[int] = None
 
 
 class PlanResponse(BaseModel):
@@ -1066,6 +1068,7 @@ async def get_admin_users(
             "plan_id": None,
             "plan_allowed_hours": None,
             "custom_allowed_hours": user.get("custom_allowed_hours"),
+            "open_charge_tokens": user.get("open_charge_tokens") or 0,
             "role": user["role"],
             "free_access": True,
             "email": user.get("email"),
@@ -1086,7 +1089,7 @@ async def update_admin_hours(
     conn: aiosqlite.Connection = Depends(get_db_conn),
 ):
     membership = MembershipManager(conn)
-    is_success, message = await membership.update_admin_hours(username, data.allowed_hours)
+    is_success, message = await membership.update_admin_open_charge(username, data.open_charge_tokens)
     if is_success:
         return {"status": "success", "message": message}
     raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message)

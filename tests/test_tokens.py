@@ -150,3 +150,19 @@ def test_member_cannot_call_admin_endpoints(client, make_user):
     assert client.get("/admin/token-packs", headers=member).status_code == 403
     assert client.post("/admin/tokens/adjust", headers=member, json={"username": "x", "tokens": 1, "memo": "m"}).status_code == 403
     assert client.post("/admin/token-purchases/1/confirm", headers=member).status_code == 403
+
+
+def test_admin_open_charge_once_per_open(client, admin):
+    assert client.put("/admin/admins/admin", headers=admin, json={"open_charge_tokens": 5}).status_code == 200
+    assert client.put("/admin/admins/admin", headers=admin, json={"open_charge_tokens": -1}).status_code == 422
+    listed = [a for a in client.get("/admin/admins", headers=admin).json() if a["username"] == "admin"][0]
+    assert listed["open_charge_tokens"] == 5
+    before = client.get("/tokens/me", headers=admin).json()["balance"]
+    conn = client.app.state.db_conn
+    # 자동 오픈 시각(매달 말일)이 지난 주기가 항상 있으므로, 여러 번 돌려도 그 주기에 한 번만 충전된다
+    for _ in range(2):
+        client.portal.call(__import__("main")._run_scheduled_switch, conn)
+    after = client.get("/tokens/me", headers=admin).json()["balance"]
+    assert after - before == 5
+    client.portal.call(__import__("main")._run_scheduled_switch, conn)
+    assert client.get("/tokens/me", headers=admin).json()["balance"] == after

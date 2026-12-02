@@ -70,6 +70,7 @@ export interface UserInfo {
   free_access?: boolean;
   last_client?: 'app' | 'mobile' | 'pc' | null;
   last_client_at?: string | null;
+  open_charge_tokens?: number | null;
 }
 
 export const HOUR_OPTIONS = [4, 6, 8] as const;

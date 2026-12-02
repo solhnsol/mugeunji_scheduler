@@ -52,7 +52,7 @@ export function AdminUsersTab({
                 <tr className="text-left text-ink-faint border-b border-line text-xs">
                   <th className="py-2 font-medium">이름</th>
                   <th className="font-medium">아이디</th>
-                  <th className="font-medium">월 예약</th>
+                  <th className="font-medium">자동 충전</th>
                   <th></th>
                 </tr>
               </thead>
@@ -65,10 +65,10 @@ export function AdminUsersTab({
                   <tr key={u.username} className="border-b border-line/50">
                     <td className="py-3 font-medium">{u.name || '-'}</td>
                     <td className="text-ink-muted">{u.username}</td>
-                    <td>{u.allowed_hours ? `${u.allowed_hours}h` : '-'}</td>
+                    <td>{u.open_charge_tokens ? `${u.open_charge_tokens}토큰` : '-'}</td>
                     <td>
                       <button type="button" className="text-sage text-xs font-medium min-h-[44px] px-2 whitespace-nowrap" onClick={() => onEdit(u)}>
-                        시간 변경
+                        자동 충전
                       </button>
                     </td>
                   </tr>
@@ -129,73 +129,6 @@ export function AdminUsersTab({
                 })}
               </ul>
             )}
-          </section>
-
-          <section className="card p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-              <h2 className="font-semibold text-ink">
-                회원 <span className="text-sm font-normal text-ink-faint tabular-nums">{q ? `${filtered.length}/${users.length}` : users.length}명</span>
-              </h2>
-              <input
-                type="search"
-                className="input !py-2 !px-3 !w-full sm:!w-56 text-sm"
-                placeholder="이름·아이디·연락처 검색"
-                aria-label="회원 검색"
-                autoComplete="off"
-                value={q}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </div>
-            <p className="text-xs text-ink-muted mb-3 tabular-nums">
-              마지막 접속:{' '}
-              {(['app', 'mobile', 'pc'] as const)
-                .map((k) => `${CLIENT_LABEL[k]} ${users.filter((u) => u.last_client === k).length}명`)
-                .join(', ')}
-              , 기록 없음 {users.filter((u) => !u.last_client).length}명
-            </p>
-            <table className="w-full text-sm min-w-[640px]">
-            <thead>
-              <tr className="text-left text-ink-faint border-b border-line text-xs">
-                <th className="py-2 font-medium">이름</th>
-                <th className="font-medium">연락처</th>
-                <th className="font-medium">아이디</th>
-                <th className="font-medium">월 예약</th>
-                <th className="font-medium">자유</th>
-                <th className="font-medium">마지막 접속</th>
-                <th className="sticky right-0 bg-surface"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="py-6 text-center text-ink-faint">
-                    {q ? '검색 결과가 없어요' : '회원이 없어요'}
-                  </td>
-                </tr>
-              )}
-              {filtered.map((u) => (
-                <tr key={u.username} className="border-b border-line/50">
-                  <td className="py-3 font-medium">{u.name || '-'}</td>
-                  <td className="text-ink-muted">{u.phone ? formatPhone(u.phone) : '-'}</td>
-                  <td className="text-ink-muted">{u.username}</td>
-                  <td>
-                    {u.allowed_hours ? `${u.allowed_hours}h` : u.subscription_status ? '자유전용' : '-'}
-                    {u.custom_allowed_hours != null && (
-                      <span className="text-xs text-amber-700 ml-1">개별</span>
-                    )}
-                  </td>
-                  <td>{u.free_access || u.role === 'free' ? '○' : '-'}</td>
-                  <td className={`text-xs tabular-nums ${u.last_client === 'app' ? 'text-sage font-medium' : 'text-ink-muted'}`}>{clientCell(u)}</td>
-                  {/* 폰에서 표가 가로로 넘쳐도 수정 버튼은 늘 보이게 오른쪽에 고정 */}
-                  <td className="sticky right-0 bg-surface pl-3">
-                    <button type="button" className="text-sage text-xs font-medium min-h-[44px] px-2 whitespace-nowrap" onClick={() => onEdit(u)}>
-                      수정
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
           </section>
         </div>
   );

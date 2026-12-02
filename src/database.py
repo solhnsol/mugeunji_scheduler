@@ -43,6 +43,8 @@ async def _migrate_users_table(conn: aiosqlite.Connection):
         # 마지막 접속 방식(app: 홈 화면 웹앱, mobile: 휴대폰 브라우저, pc)과 그 날짜(KST, YYYY-MM-DD)
         ("last_client", "TEXT"),
         ("last_client_at", "TEXT"),
+        # 관리자 전용: 신청이 열릴 때마다 자동으로 충전되는 토큰 (0이면 안 함)
+        ("open_charge_tokens", "INTEGER NOT NULL DEFAULT 0"),
     ]
     for name, col_type in columns:
         if not await _column_exists(conn, table="users", column=name):

@@ -973,7 +973,7 @@ class MembershipManager:
     async def list_admin_users(self) -> List[Dict]:
         async with self.conn.execute(
             """
-            SELECT username, email, name, phone, role, allowed_hours, custom_allowed_hours
+            SELECT username, email, name, phone, role, allowed_hours, custom_allowed_hours, open_charge_tokens
             FROM users
             WHERE role = 'admin'
             ORDER BY username
@@ -982,25 +982,15 @@ class MembershipManager:
             rows = await cursor.fetchall()
         return [dict(row) for row in rows]
 
-    async def update_admin_hours(self, username: str, allowed_hours: int) -> Tuple[bool, str]:
+    async def update_admin_open_charge(self, username: str, tokens: int) -> Tuple[bool, str]:
         user = await self.get_user_row(username)
         if not user or user["role"] != "admin":
             return False, "관리자 계정을 찾을 수 없어요."
-        if allowed_hours < 1 or allowed_hours > 24:
-            return False, "월 예약 시간은 1~24시간 사이여야 해요."
-        try:
-            await self.conn.execute(
-                """
-                UPDATE users SET allowed_hours = ?, custom_allowed_hours = ?
-                WHERE username = ?
-                """,
-                (allowed_hours, allowed_hours, username),
-            )
-            await self.conn.commit()
-            return True, f"'{username}' 관리자의 월 예약 시간이 {allowed_hours}시간으로 변경됐어요."
-        except Exception as e:
-            await self.conn.rollback()
-            return False, f"관리자 수정 실패: {str(e)}"
+        if tokens < 0 or tokens > 10000:
+            return False, "자동 충전 토큰은 0 이상 10000 이하로 적어주세요."
+        await self.conn.execute("UPDATE users SET open_charge_tokens = ? WHERE username = ?", (tokens, username))
+        await self.conn.commit()
+        return True, "자동 충전을 해제했어요." if tokens == 0 else f"신청이 열릴 때마다 {tokens}토큰이 충전돼요."
 
     async def update_user_membership(
         self,
