@@ -27,32 +27,27 @@ export function PlanPriceRow({ plan, onSave }: { plan: Plan; onSave: (id: number
 
 export function EditAdminModal({
   user,
-  plans,
   token,
   onClose,
   onSaved,
   onError,
 }: {
   user: UserInfo;
-  plans: Plan[];
   token: string;
   onClose: () => void;
   onSaved: () => void;
   onError: (m: string) => void;
 }) {
-  const presetHours = [...new Set(plans.map((p) => p.allowed_hours))].sort((a, b) => a - b);
-  const [allowedHours, setAllowedHours] = useState(user.allowed_hours || presetHours[0] || 4);
-  const [customInput, setCustomInput] = useState('');
-  const useCustom = !presetHours.includes(allowedHours);
+  const [tokens, setTokens] = useState(String(user.open_charge_tokens ?? 0));
 
   const save = async () => {
-    const hours = customInput !== '' ? Number(customInput) : allowedHours;
-    if (!Number.isInteger(hours) || hours < 1 || hours > 24) {
-      onError('월 예약 시간은 1~24 사이 숫자로 적어주세요.');
+    const n = Number(tokens);
+    if (!Number.isInteger(n) || n < 0 || n > 10000) {
+      onError('토큰은 0 이상의 정수로 적어주세요.');
       return;
     }
     try {
-      await api.updateAdminHours(token, user.username, hours);
+      await api.updateAdminOpenCharge(token, user.username, n);
       onSaved();
     } catch (e) {
       onError(e instanceof ApiError ? e.message : '저장하지 못했어요');
@@ -63,40 +58,19 @@ export function EditAdminModal({
     <ModalOverlay onClose={onClose}>
       <div className="card p-6 w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl max-h-[90dvh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <h3 className="font-semibold text-lg text-ink">{user.name || user.username}</h3>
-        <p className="text-xs text-ink-faint mb-1">@{user.username}</p>
-        <p className="text-xs text-sage mb-5">관리자 · 월 예약 시간</p>
-        <div className="space-y-4">
-          <div>
-            <label className="label">월 예약 시간</label>
-            <div className="grid grid-cols-3 gap-2 mb-3">
-              {presetHours.map((h) => (
-                <button
-                  key={h}
-                  type="button"
-                  className={`rounded-2xl py-3 font-semibold border transition min-h-[48px] ${
-                    !useCustom && allowedHours === h
-                      ? 'bg-sage text-white border-sage'
-                      : 'bg-surface text-ink-muted border-line hover:border-sage/30'
-                  }`}
-                  onClick={() => { setAllowedHours(h); setCustomInput(''); }}
-                >
-                  {h}h
-                </button>
-              ))}
-            </div>
-            <label className="label" htmlFor="admin-custom-hours">직접 입력 (1~24)</label>
-            <input
-              id="admin-custom-hours"
-              className="input"
-              type="number"
-              min={1}
-              max={24}
-              placeholder={`현재 ${user.allowed_hours}h`}
-              value={customInput}
-              onChange={(e) => setCustomInput(e.target.value)}
-            />
-          </div>
-        </div>
+        <p className="text-xs text-ink-faint mb-5">@{user.username}</p>
+        <label className="label" htmlFor="admin-open-charge">신청이 열릴 때마다 충전할 토큰</label>
+        <input
+          id="admin-open-charge"
+          className="input"
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={10000}
+          value={tokens}
+          onChange={(e) => setTokens(e.target.value)}
+        />
+        <p className="text-xs text-ink-faint mt-2">0으로 두면 자동 충전을 하지 않아요.</p>
         <div className="flex gap-2 mt-6">
           <button type="button" className="btn-primary flex-1" onClick={save}>저장</button>
           <button type="button" className="btn-secondary flex-1" onClick={onClose}>취소</button>

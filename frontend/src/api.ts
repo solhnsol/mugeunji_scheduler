@@ -696,11 +696,11 @@ export const api = {
     return parseResponse<import('./types').UserInfo[]>(res);
   },
 
-  async updateAdminHours(token: string, username: string, allowedHours: number) {
+  async updateAdminOpenCharge(token: string, username: string, tokens: number) {
     const res = await fetch(`/admin/admins/${encodeURIComponent(username)}`, {
       method: 'PUT',
       headers: authHeaders(token),
-      body: JSON.stringify({ allowed_hours: allowedHours }),
+      body: JSON.stringify({ open_charge_tokens: tokens }),
     });
     return parseResponse<{ message: string }>(res);
   },

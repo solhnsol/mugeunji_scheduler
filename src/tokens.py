@@ -31,6 +31,7 @@ LEDGER_KIND_LABELS = {
     "adjust": "관리자 조정",
     "spend": "예약 사용",
     "refund": "예약 환불",
+    "open_charge": "신청 오픈 자동 충전",
 }
 
 
@@ -449,6 +450,40 @@ class TokenManager:
         except Exception as e:
             await self.conn.rollback()
             return False, f"지급 실패: {e}"
+
+    async def apply_open_charges(self, settings: Dict) -> int:
+        """신청이 열린 달(오픈 시각이 지난 달)마다 관리자에게 설정한 토큰을 한 번씩 충전한다. 충전한 관리자 수를 돌려준다."""
+        from src.booking import BookingManager  # 순환 import 방지
+
+        now = datetime.now(KST)
+        # 이번 달 말 오픈이 지났으면 이번 달 주기, 아니면 지난 달 주기가 가장 최근 오픈이다
+        prev = now.replace(day=1) - timedelta(days=1)
+        for cycle in (now, prev):
+            month = f"{cycle.year}-{cycle.month:02d}"
+            opened = BookingManager.month_open_at(settings, month)
+            if opened and now >= opened:
+                break
+        else:
+            return 0
+        key = cycle.year * 100 + cycle.month
+        async with self.conn.execute(
+            """SELECT username, open_charge_tokens FROM users
+               WHERE role = 'admin' AND open_charge_tokens > 0
+                 AND NOT EXISTS (SELECT 1 FROM token_ledger l WHERE l.username = users.username
+                                 AND l.kind = 'open_charge' AND l.ref_id = ?)""",
+            (key,),
+        ) as cursor:
+            rows = await cursor.fetchall()
+        if not rows:
+            return 0
+        expires_at = await self.default_expiry_at()
+        for r in rows:
+            await self.add_ledger(
+                r["username"], r["open_charge_tokens"], "open_charge", ref_type="open", ref_id=key,
+                memo=f"{month} 신청 오픈 자동 충전", created_by="auto", expires_at=expires_at, commit=False,
+            )
+        await self.conn.commit()
+        return len(rows)
 
     # ---------- 충전 요청 ----------
     @staticmethod
