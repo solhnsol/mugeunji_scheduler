@@ -4,7 +4,7 @@ import { ReservationMode } from '../types';
 import { useConfirm } from './ConfirmDialog';
 
 const MODES: { id: ReservationMode; label: string; desc: string }[] = [
-  { id: 'legacy', label: '기존 방식', desc: '월 신청과 자유이용 (토큰 예약은 관리자만 미리보기)' },
+  { id: 'legacy', label: '기존 방식', desc: '월 신청과 자유이용' },
   { id: 'beta', label: '베타', desc: '월 신청은 그대로, 자유이용은 토큰 예약으로 대신' },
   { id: 'token', label: '토큰 예약', desc: '모든 예약을 토큰으로 (정식 전환)' },
 ];

@@ -431,11 +431,6 @@ export default function BookingPage({
         <BookingCalendarSkeleton />
       ) : (
         <div className="flex flex-col flex-1 min-h-0 gap-2">
-          {view === 'month' && config.is_admin && (
-            <p className="shrink-0 text-2xs text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5 leading-snug">
-              관리자 미리보기 · 토큰이 차감되지 않고 아직 열리지 않은 날짜도 볼 수 있어요.
-            </p>
-          )}
           {!connected && (
             <p className="shrink-0 text-2xs text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5 leading-snug" role="status">
               실시간 연결이 끊겼어요. 다시 연결 중이에요 · 다른 분의 예약이 늦게 보일 수 있어요.
